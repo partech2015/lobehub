@@ -2,6 +2,8 @@ import { z } from 'zod';
 
 import type { UploadFileItem } from '../../files';
 import type { MessageSemanticSearchChunk } from '../../rag';
+import type { FirstSendWorktree } from '../../topic';
+import type { FollowUpBehavior } from '../../user/settings/general';
 import type { WorkingDirConfig } from '../../workingDir';
 import type { ChatMessageError } from '../common/base';
 import { ChatMessageErrorSchema } from '../common/base';
@@ -91,9 +93,12 @@ export interface ChatContextContent extends ContextSelectionBase {
   filePath?: string;
   language?: string;
   lineRange?: ContextSelectionLineRange;
+  messageId?: string;
   pageId?: string;
+  senderName?: string;
   side?: 'additions' | 'context' | 'deletions';
   source?: ContextSelection['source'];
+  surrounding?: string;
   type: 'text';
   workingDirectory?: string;
   xml?: string;
@@ -135,6 +140,16 @@ export interface SendMessageParams {
   editorData?: Record<string, any>;
   files?: UploadFileItem[];
   /**
+   * Create this worktree on the device after the server has accepted the first send.
+   */
+  firstSendWorktree?: FirstSendWorktree;
+  /**
+   * The Follow-up behavior of this one message when it is sent while a run is
+   * going, instead of the user's setting (Cmd/Ctrl+Enter sends with the
+   * opposite one). Unset: the setting decides.
+   */
+  followUpMode?: FollowUpBehavior;
+  /**
    * Force the agent runtime regardless of the agent's local/cloud/hetero
    * config. Injected straight into `selectRuntimeType` as `parentRuntime`,
    * so it wins over every other signal. Used by task topics (which were
@@ -148,6 +163,7 @@ export interface SendMessageParams {
    */
   isWelcomeQuestion?: boolean;
   message: string;
+
   /**
    * Display messages for the current conversation context.
    * If provided, sendMessage will use these messages instead of querying from store.
@@ -158,12 +174,7 @@ export interface SendMessageParams {
    * Additional metadata for the message (e.g., mentioned users)
    */
   metadata?: Record<string, any>;
-
-  /**
-   * The working directory a topic this send creates runs in, prepared by the
-   * composer right before sending (a worktree it just created). Ignored when
-   * the send lands in an existing topic, whose directory is its own.
-   */
+  /** A checkout already prepared for this new topic by the Desktop client. */
   newTopicWorkingDirectory?: WorkingDirConfig;
   onlyAddUserMessage?: boolean;
   /**
